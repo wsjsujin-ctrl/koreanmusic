@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>범 내려온다 - 가락선 악보 맞히기 게임</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8f5f0;
+            background-image: radial-gradient(#e5dec9 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #2c241b;
+        }
+        .font-traditional {
+            font-family: 'Noto Serif KR', serif;
+        }
+        .hanji-card {
+            background: #fffdf9;
+            border: 2px solid #d6cbb5;
+            box-shadow: 0 8px 20px rgba(44, 36, 27, 0.08);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hanji-card:hover {
+            transform: translateY(-4px);
+            border-color: #b45309;
+            box-shadow: 0 12px 24px rgba(180, 83, 9, 0.15);
+        }
+        .selected-card {
+            border-color: #b45309 !important;
+            background-color: #fef3c7 !important;
+            box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.25) !important;
+        }
+        .correct-card {
+            border-color: #15803d !important;
+            background-color: #dcfce7 !important;
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.3) !important;
+        }
+        .wrong-card {
+            border-color: #b91c1c !important;
+            background-color: #fee2e2 !important;
+            opacity: 0.85;
+        }
+        canvas {
+            width: 100%;
+            height: 155px;
+            display: block;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1ece1; }
+        ::-webkit-scrollbar-thumb { background: #c7b99e; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-6">
+
+    <!-- 상단 헤더: 수업 안내 및 교사용 도구 버튼 -->
+    <header class="max-w-6xl w-full mx-auto flex flex-col md:flex-row justify-between items-center gap-4 pb-4 border-b-2 border-[#e2d7c1]">
+        <div class="flex items-center gap-3">
+            <span class="px-3 py-1 bg-amber-800 text-amber-50 text-xs md:text-sm font-bold rounded-full tracking-wider">
+                도입 활동 · 가락선 익히기
+            </span>
+            <h1 class="font-traditional text-2xl md:text-3xl font-black text-[#2c241b]">
+                🐯 「범 내려온다」 가락선 악보 맞히기
+            </h1>
+        </div>
+        
+        <div class="flex items-center gap-2">
+            <button onclick="shuffleOptions()" class="px-4 py-2 bg-[#efe8d8] hover:bg-[#e3d7be] text-[#4a3c2c] font-semibold rounded-xl text-sm transition flex items-center gap-1.5 border border-[#d6cbb5]">
+                🔄 보기 순서 섞기
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="max-w-6xl w-full mx-auto my-auto py-4">
+        
+        <!-- 문제 안내 배너 -->
+        <div class="bg-[#fffdf9] border-2 border-[#d6cbb5] rounded-2xl p-4 md:p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl shrink-0">
+                    🎵
+                </div>
+                <div>
+                    <h2 class="text-lg md:text-xl font-bold text-[#2c241b]">
+                        선생님이 들려주시는 <span class="text-amber-700 underline decoration-amber-400 decoration-4 underline-offset-4">「범 내려온다」</span> 노래를 잘 들어보세요!
+                    </h2>
+                    <p class="text-sm md:text-base text-[#5c4d3c] mt-0.5">
+                        소리의 <strong>높낮이(오르내림)</strong>와 <strong>꺾고 떠는 흐름</strong>을 눈으로 따라가며 진짜 가락선 악보를 찾아봅시다.
+                    </p>
+                </div>
+            </div>
+            <div class="bg-amber-50 px-4 py-2 rounded-xl border border-amber-200 text-center shrink-0">
+                <span class="text-xs text-amber-800 font-bold block">다음 활동 예고</span>
+                <span class="text-sm font-traditional font-bold text-[#2c241b]">가사 「매화가」 가락선으로 부르기</span>
+            </div>
+        </div>
+
+        <!-- 4지선다 가락선 카드 그리드 -->
+        <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+            <!-- JS로 4개의 카드가 렌더링됩니다 -->
+        </div>
+
+        <!-- 하단 컨트롤 & 결과 피드백 바 -->
+        <div class="mt-6 flex flex-col items-center justify-center gap-4">
+            <div id="feedback-box" class="hidden w-full max-w-3xl p-4 rounded-2xl text-center font-bold text-lg border-2 transition-all">
+                <!-- 정답/오답 피드백 메시지 -->
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="check-btn" onclick="checkAnswer()" disabled
+                    class="px-8 py-3.5 bg-amber-700 disabled:bg-stone-300 disabled:cursor-not-allowed hover:bg-amber-800 text-white font-extrabold text-lg rounded-2xl shadow-lg transition transform active:scale-95">
+                    ✅ 정답 확인하기
+                </button>
+                <button id="reset-btn" onclick="resetGame()"
+                    class="px-6 py-3.5 bg-white hover:bg-stone-100 text-stone-700 font-bold text-base rounded-2xl border-2 border-stone-300 transition">
+                    다시 고르기
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="max-w-6xl w-full mx-auto pt-3 border-t border-[#e2d7c1] text-center text-xs text-[#7a6855]">
+        중·고등학교 음악 수업 도입 자료 | 선율의 흐름을 시각화한 <strong>가락선 악보</strong> 탐색 활동
+    </footer>
+
+    <script>
+        /**
+         * 선생님께서 보내주신 '범 내려온다' 교과서 가락선 악보 데이터 구조
+         * - 각 장단은 12정간(가로 12칸), 세로 5칸(0: 맨 아래선 ~ 5: 맨 윗선)으로 구성됩니다.
+         * - segments: 연속된 선분들의 배열 (끊어지는 부분과 도약, 곡선(cx, cy)을 정확히 표현)
+         */
+        const m1Lyrics = ["범", "", "내", "려", "△", "온", "", "다", "", "", "", ""];
+        const m2Lyrics = ["범", "", "이", "내", "려", "온", "", "다", "", "", "", "△"];
+
+        // 1. 정답 악보 (선생님이 보내주신 이미지 그대로 구현)
+        const correctData = {
+            id: 'correct',
+            isCorrect: true,
+            // 1장단: '범 내려'(4줄 높이 수평선) -> △(살짝 끊어짐) -> '온 다'(4줄 높이에서 시작해 1.3줄 높이로 둥글게 하강 + 끝점)
+            m1: [
+                { type: 'line', x1: 0, y1: 4.0, x2: 4.5, y2: 4.0 },
+                { type: 'curve', x1: 5.0, y1: 4.0, cx: 8.5, cy: 3.9, x2: 11.4, y2: 1.35, endMark: 'circle' }
+            ],
+            // 2장단: '범 이'(1.1줄 높이 수평선) -> '내'(맨 윗선 5.0으로 크게 도약!) -> '려 온 다 △'(5.0에서 0.1까지 길게 포물선 하강)
+            m2: [
+                { type: 'line', x1: 0, y1: 1.1, x2: 3.0, y2: 1.1 },
+                { type: 'curve', x1: 3.0, y1: 5.0, cx: 8.8, cy: 4.8, x2: 11.3, y2: 0.1, endMark: 'cross' }
+            ],
+            hint: "정답입니다! 첫 장단 '온 다'에서 부드럽게 내려오고, 두 번째 장단 '범 이'에서 낮게 시작했다가 '내'에서 가장 높은 음으로 힘차게 도약해 쭉 내려오는 흐름이 정확해요!"
+        };
+
+        // 2. 변형 오답 ①: 첫 장단과 둘째 장단의 음높이 배치가 반대로 뒤바뀐 경우
+        const wrong1Data = {
+            id: 'wrong1',
+            isCorrect: false,
+            m1: [
+                { type: 'line', x1: 0, y1: 1.2, x2: 4.5, y2: 1.2 },
+                { type: 'curve', x1: 5.0, y1: 1.2, cx: 8.5, cy: 1.4, x2: 11.4, y2: 4.2, endMark: 'circle' }
+            ],
+            m2: [
+                { type: 'line', x1: 0, y1: 4.0, x2: 3.0, y2: 4.0 },
+                { type: 'curve', x1: 3.0, y1: 1.2, cx: 8.5, cy: 1.5, x2: 11.3, y2: 4.8, endMark: 'cross' }
+            ],
+            hint: "아쉬워요! 이 악보는 '내려온다' 가사인데도 가락선이 아래에서 위로 올라가고 있어요. 소리의 오르내림을 다시 들어볼까요?"
+        };
+
+        // 3. 변형 오답 ②: 두 번째 장단 '범 이 -> 내'의 큰 도약이 빠진 경우 (중간 높이에서 밋밋하게 이어짐)
+        const wrong2Data = {
+            id: 'wrong2',
+            isCorrect: false,
+            m1: [
+                { type: 'line', x1: 0, y1: 4.0, x2: 4.5, y2: 4.0 },
+                { type: 'curve', x1: 5.0, y1: 4.0, cx: 8.5, cy: 3.9, x2: 11.4, y2: 1.35, endMark: 'circle' }
+            ],
+            m2: [
+                { type: 'line', x1: 0, y1: 3.0, x2: 3.0, y2: 3.0 },
+                { type: 'curve', x1: 3.0, y1: 3.0, cx: 7.5, cy: 2.9, x2: 11.3, y2: 1.2, endMark: 'cross' }
+            ],
+            hint: "아쉬워요! 첫 번째 장단은 맞지만, 두 번째 장단 '범 이'에서 낮아졌다가 '내~'에서 아주 높게 질러 올라가는 큰 도약이 빠져 있어요!"
+        };
+
+        // 4. 변형 오답 ③: 첫 장단이 내려오지 않고 오히려 위로 솟구쳤다가 둘째 장단에서 떨어지는 경우
+        const wrong3Data = {
+            id: 'wrong3',
+            isCorrect: false,
+            m1: [
+                { type: 'line', x1: 0, y1: 2.2, x2: 4.5, y2: 2.2 },
+                { type: 'curve', x1: 5.0, y1: 2.2, cx: 8.2, cy: 2.4, x2: 11.4, y2: 4.6, endMark: 'circle' }
+            ],
+            m2: [
+                { type: 'line', x1: 0, y1: 1.1, x2: 3.0, y2: 1.1 },
+                { type: 'curve', x1: 3.0, y1: 5.0, cx: 8.8, cy: 4.8, x2: 11.3, y2: 0.1, endMark: 'cross' }
+            ],
+            hint: "아쉬워요! 두 번째 장단은 비슷하지만, 첫 번째 장단 '범 내려 온 다'에서 음이 내려오지 않고 위로 올라가 버렸어요!"
+        };
+
+        let options = [correctData, wrong1Data, wrong2Data, wrong3Data];
+        let selectedId = null;
+        let isSubmitted = false;
+
+        /**
+         * 보기 카드 렌더링 함수
+         */
+        function renderCards() {
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            const labels = ['①', '②', '③', '④'];
+
+            options.forEach((opt, index) => {
+                const card = document.createElement('div');
+                card.id = `card-${opt.id}`;
+                card.onclick = () => selectOption(opt.id);
+                
+                let stateClass = '';
+                if (selectedId === opt.id && !isSubmitted) {
+                    stateClass = 'selected-card';
+                } else if (isSubmitted) {
+                    if (opt.isCorrect) stateClass = 'correct-card';
+                    else if (selectedId === opt.id && !opt.isCorrect) stateClass = 'wrong-card';
+                }
+
+                card.className = `hanji-card rounded-2xl p-3.5 md:p-4 cursor-pointer select-none relative ${stateClass}`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-base md:text-lg font-extrabold text-[#2c241b] flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full bg-amber-800 text-white flex items-center justify-center text-sm">${labels[index]}</span>
+                            보기 ${index + 1}
+                        </span>
+                        <span class="text-[11px] font-semibold text-[#7a6855] bg-[#f3ece0] px-2 py-0.5 rounded-md">
+                            높음 ▲ · 낮음 ▼
+                        </span>
+                    </div>
+                    <div class="relative">
+                        <canvas id="canvas-${opt.id}"></canvas>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            // 캔버스 해상도 맞춤 및 교과서 정간보 스타일 가락선 그리기
+            requestAnimationFrame(() => {
+                options.forEach(opt => {
+                    const canvas = document.getElementById(`canvas-${opt.id}`);
+                    if (canvas) {
+                        const lineColor = (isSubmitted && opt.isCorrect) ? '#15803d' : '#005eb8';
+                        drawTextbookGarakseon(canvas, opt, lineColor);
+                    }
+                });
+            });
+        }
+
+        /**
+         * 선생님 이미지와 동일한 2장단(12정간×2) + 하단 가사칸 교과서 가락선 악보 렌더링
+         */
+        function drawTextbookGarakseon(canvas, data, strokeColor = '#005eb8') {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const padX = 8;
+            const padTop = 8;
+            const gapBetweenMeasures = 10;
+            const lyricBoxHeight = 26;
+            const lyricGap = 5;
+
+            const totalGridW = w - padX * 2 - gapBetweenMeasures;
+            const measureW = totalGridW / 2;
+            const gridH = h - padTop - lyricBoxHeight - lyricGap - 6;
+
+            // 두 장단 각각 그리기
+            drawSingleMeasure(ctx, padX, padTop, measureW, gridH, lyricBoxHeight, lyricGap, data.m1, m1Lyrics, strokeColor, true);
+            drawSingleMeasure(ctx, padX + measureW + gapBetweenMeasures, padTop, measureW, gridH, lyricBoxHeight, lyricGap, data.m2, m2Lyrics, strokeColor, false);
+        }
+
+        function drawSingleMeasure(ctx, startX, startY, width, gridH, lyricH, lyricGap, segments, lyrics, strokeColor, isFirstMeasure) {
+            const cols = 12;
+            const rows = 5;
+            const colW = width / cols;
+            const rowH = gridH / rows;
+
+            // 1. 가로 5칸(6줄) 실선 그리기
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([]);
+            for (let r = 1; r < rows; r++) {
+                const y = startY + r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(startX, y);
+                ctx.lineTo(startX + width, y);
+                ctx.stroke();
+            }
+
+            // 2. 세로 12정간 (3정간마다 실선, 나머지는 점선 - 보내주신 악보와 동일!)
+            for (let c = 1; c < cols; c++) {
+                const x = startX + c * colW;
+                ctx.beginPath();
+                if (c % 3 === 0) {
+                    ctx.strokeStyle = '#9ca3af';
+                    ctx.setLineDash([]);
+                } else {
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.setLineDash([2, 2]);
+                }
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, startY + gridH);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // 3. 가락선 외곽 테두리
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(startX, startY, width, gridH);
+
+            // 첫 번째 장단 우측 하단 꺾쇠 표시 (<)
+            if (isFirstMeasure) {
+                ctx.beginPath();
+                ctx.moveTo(startX + width + 4, startY + gridH - 3);
+                ctx.lineTo(startX + width + 1, startY + gridH);
+                ctx.lineTo(startX + width + 4, startY + gridH + 3);
+                ctx.stroke();
+            }
+
+            // 4. 하단 가사 칸 그리기
+            const lyricY = startY + gridH + lyricGap;
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 1.3;
+            ctx.strokeRect(startX, lyricY, width, lyricH);
+
+            // 가사 칸 세로 구분선 (3정간 단위 대강선)
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 1;
+            for (let c = 3; c < cols; c += 3) {
+                const x = startX + c * colW;
+                ctx.beginPath();
+                ctx.moveTo(x, lyricY);
+                ctx.lineTo(x, lyricY + lyricH);
+                ctx.stroke();
+            }
+
+            // 가사 텍스트 렌더링
+            ctx.fillStyle = '#1f2937';
+            ctx.font = '600 12px "Pretendard", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            lyrics.forEach((char, idx) => {
+                if (char) {
+                    const cx = startX + (idx + 0.5) * colW;
+                    const cy = lyricY + lyricH / 2 + 1;
+                    ctx.fillText(char, cx, cy);
+                }
+            });
+
+            // 5. 파란색 가락선 곡선/직선 그리기
+            const toX = (gridX) => startX + gridX * colW;
+            const toY = (gridY) => startY + gridH - (gridY * rowH);
+
+            segments.forEach(seg => {
+                const x1 = toX(seg.x1);
+                const y1 = toY(seg.y1);
+                const x2 = toX(seg.x2);
+                const y2 = toY(seg.y2);
+
+                // 끝점 노란 하이라이트 원 (첫 장단 끝 표시)
+                if (seg.endMark === 'circle') {
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
+                    ctx.beginPath();
+                    ctx.arc(x2, y2, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 2.8;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+
+                if (seg.type === 'line') {
+                    ctx.lineTo(x2, y2);
+                } else if (seg.type === 'curve') {
+                    const cx = toX(seg.cx);
+                    const cy = toY(seg.cy);
+                    ctx.quadraticCurveTo(cx, cy, x2, y2);
+                }
+                ctx.stroke();
+
+                // 끝점 X 표시 (두 장단 모두 끝점에 작은 x 표시)
+                if (seg.endMark) {
+                    ctx.strokeStyle = strokeColor;
+                    ctx.lineWidth = 2;
+                    const s = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x2 - s, y2 - s);
+                    ctx.lineTo(x2 + s, y2 + s);
+                    ctx.moveTo(x2 + s, y2 - s);
+                    ctx.lineTo(x2 - s, y2 + s);
+                    ctx.stroke();
+                }
+            });
+        }
+
+        /**
+         * 보기 선택 처리
+         */
+        function selectOption(id) {
+            if (isSubmitted) return;
+            selectedId = id;
+            document.getElementById('check-btn').disabled = false;
+            renderCards();
+        }
+
+        /**
+         * 정답 확인
+         */
+        function checkAnswer() {
+            if (!selectedId) return;
+            isSubmitted = true;
+
+            const chosen = options.find(o => o.id === selectedId);
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.remove('hidden', 'bg-green-100', 'border-green-500', 'text-green-900', 'bg-red-100', 'border-red-400', 'text-red-900');
+
+            if (chosen.isCorrect) {
+                feedbackBox.classList.add('bg-green-100', 'border-green-500', 'text-green-900');
+                feedbackBox.innerHTML = `🎉 ${chosen.hint} <br><span class="text-sm font-normal mt-1 block">이제 가락선 악보를 읽는 눈이 열렸으니, 오늘의 제재곡 <strong>「매화가」</strong>를 가락선을 보며 함께 불러볼까요?</span>`;
+            } else {
+                feedbackBox.classList.add('bg-red-100', 'border-red-400', 'text-red-900');
+                feedbackBox.innerHTML = `🤔 ${chosen.hint}`;
+            }
+
+            document.getElementById('check-btn').disabled = true;
+            renderCards();
+        }
+
+        /**
+         * 초기화 및 보기 순서 섞기
+         */
+        function resetGame() {
+            selectedId = null;
+            isSubmitted = false;
+            document.getElementById('check-btn').disabled = true;
+            document.getElementById('feedback-box').classList.add('hidden');
+            renderCards();
+        }
+
+        function shuffleOptions() {
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+            resetGame();
+        }
+
+        // 초기 실행
+        window.addEventListener('resize', () => renderCards());
+        window.onload = () => {
+            shuffleOptions();
+        };
+    </script>
+</body>
+</html>
